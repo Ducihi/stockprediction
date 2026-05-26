@@ -1,0 +1,35 @@
+//@version=5
+strategy(
+     "Taiwan Stock RSL Direction Strategy",
+     overlay=true,
+     initial_capital=1000000,
+     commission_type=strategy.commission.percent,
+     commission_value=0.1425,
+     process_orders_on_close=true)
+
+rslWindow = input.int(20, "RSL SMA Window", minval=2)
+upperThreshold = input.float(1.0, "Bullish RSL Threshold", minval=0.1, step=0.01)
+lowerThreshold = input.float(1.0, "Bearish RSL Threshold", minval=0.1, step=0.01)
+entryMode = input.string("Level", "Entry Mode", options=["Level", "Cross"])
+
+rslSma = ta.sma(close, rslWindow)
+rsl = close / rslSma
+
+levelBull = rsl > upperThreshold
+levelBear = rsl < lowerThreshold
+crossBull = ta.crossover(rsl, upperThreshold)
+crossBear = ta.crossunder(rsl, lowerThreshold)
+
+longSignal = entryMode == "Level" ? levelBull : crossBull
+flatSignal = entryMode == "Level" ? levelBear : crossBear
+
+if longSignal and strategy.position_size <= 0
+    strategy.entry("Long", strategy.long)
+
+if flatSignal and strategy.position_size > 0
+    strategy.close("Long")
+
+plot(rslSma, "RSL SMA", color=color.rgb(8, 145, 178))
+plotshape(longSignal, title="RSL Long", style=shape.triangleup, location=location.belowbar, color=color.rgb(22, 163, 74), size=size.tiny)
+plotshape(flatSignal, title="RSL Flat", style=shape.triangledown, location=location.abovebar, color=color.rgb(220, 38, 38), size=size.tiny)
+plot(rsl, "RSL", display=display.data_window)

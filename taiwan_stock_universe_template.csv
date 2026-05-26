@@ -1,0 +1,10 @@
+symbol,name,trend_keyword,benchmark,enabled
+0056.TW,Yuanta High Dividend ETF,元大高股息,^TWII,true
+00878.TW,Cathay Taiwan ESG High Dividend ETF,國泰永續高股息,^TWII,true
+00919.TW,Capital Taiwan Select High Dividend ETF,群益台灣精選高息,^TWII,true
+0050.TW,Yuanta Taiwan 50 ETF,元大台灣50,^TWII,true
+006208.TW,Fubon Taiwan 50 ETF,富邦台50,^TWII,true
+2330.TW,TSMC,台積電,^TWII,true
+2308.TW,Delta Electronics,台達電,^TWII,true
+2454.TW,MediaTek,聯發科,^TWII,true
+2317.TW,Hon Hai,鴻海,^TWII,true

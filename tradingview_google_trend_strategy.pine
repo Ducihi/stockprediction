@@ -1,0 +1,39 @@
+//@version=5
+strategy(
+     "Taiwan Stock Google Trend Direction Strategy",
+     overlay=false,
+     initial_capital=1000000,
+     commission_type=strategy.commission.percent,
+     commission_value=0.1425,
+     process_orders_on_close=true)
+
+// Pine Script cannot call Google Trends directly. Add/import a Google Trend series
+// separately, then select that plot in this input. The default close source is only
+// a placeholder so the script can compile before a trend source is selected.
+trendSource = input.source(close, "Google Trend Source")
+trendMaWindow = input.int(20, "Trend SMA Window", minval=2)
+momentumWindow = input.int(1, "Trend Momentum Window", minval=1)
+entryMode = input.string("Trend + Momentum", "Entry Mode", options=["Trend + Momentum", "Trend Cross"])
+
+trendMa = ta.sma(trendSource, trendMaWindow)
+trendMomentum = trendSource - trendSource[momentumWindow]
+
+levelBull = trendSource > trendMa and trendMomentum > 0
+levelBear = trendSource < trendMa and trendMomentum < 0
+crossBull = ta.crossover(trendSource, trendMa)
+crossBear = ta.crossunder(trendSource, trendMa)
+
+longSignal = entryMode == "Trend + Momentum" ? levelBull : crossBull
+flatSignal = entryMode == "Trend + Momentum" ? levelBear : crossBear
+
+if longSignal and strategy.position_size <= 0
+    strategy.entry("Long", strategy.long)
+
+if flatSignal and strategy.position_size > 0
+    strategy.close("Long")
+
+plot(trendSource, "Google Trend Source", color=color.rgb(37, 99, 235))
+plot(trendMa, "Google Trend SMA", color=color.rgb(220, 38, 38))
+hline(50, "Trend Midline", color=color.rgb(100, 116, 139), linestyle=hline.style_dotted)
+plotshape(longSignal, title="Trend Long", style=shape.triangleup, location=location.bottom, color=color.rgb(22, 163, 74), size=size.tiny)
+plotshape(flatSignal, title="Trend Flat", style=shape.triangledown, location=location.top, color=color.rgb(220, 38, 38), size=size.tiny)

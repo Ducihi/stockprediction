@@ -1,0 +1,35 @@
+//@version=5
+strategy(
+     "Taiwan Stock MACD Direction Strategy",
+     overlay=true,
+     initial_capital=1000000,
+     commission_type=strategy.commission.percent,
+     commission_value=0.1425,
+     process_orders_on_close=true)
+
+macdFast = input.int(12, "MACD Fast EMA", minval=2)
+macdSlow = input.int(26, "MACD Slow EMA", minval=3)
+macdSignal = input.int(9, "MACD Signal EMA", minval=2)
+entryMode = input.string("Histogram + Signal", "Entry Mode", options=["Histogram + Signal", "MACD Cross"])
+
+[macdLine, signalLine, histogram] = ta.macd(close, macdFast, macdSlow, macdSignal)
+
+histogramBull = histogram > 0 and macdLine > signalLine
+histogramBear = histogram < 0 and macdLine < signalLine
+crossBull = ta.crossover(macdLine, signalLine)
+crossBear = ta.crossunder(macdLine, signalLine)
+
+longSignal = entryMode == "Histogram + Signal" ? histogramBull : crossBull
+flatSignal = entryMode == "Histogram + Signal" ? histogramBear : crossBear
+
+if longSignal and strategy.position_size <= 0
+    strategy.entry("Long", strategy.long)
+
+if flatSignal and strategy.position_size > 0
+    strategy.close("Long")
+
+plotshape(longSignal, title="MACD Long", style=shape.triangleup, location=location.belowbar, color=color.rgb(22, 163, 74), size=size.tiny)
+plotshape(flatSignal, title="MACD Flat", style=shape.triangledown, location=location.abovebar, color=color.rgb(220, 38, 38), size=size.tiny)
+plot(macdLine, "MACD", display=display.data_window)
+plot(signalLine, "MACD Signal", display=display.data_window)
+plot(histogram, "MACD Histogram", display=display.data_window)

@@ -1,0 +1,46 @@
+//@version=5
+strategy(
+     "Taiwan Stock MACD + RSL Direction Strategy",
+     overlay=true,
+     initial_capital=1000000,
+     commission_type=strategy.commission.percent,
+     commission_value=0.1425,
+     process_orders_on_close=true)
+
+macdFast = input.int(12, "MACD Fast EMA", minval=2)
+macdSlow = input.int(26, "MACD Slow EMA", minval=3)
+macdSignal = input.int(9, "MACD Signal EMA", minval=2)
+rslWindow = input.int(20, "RSL SMA Window", minval=2)
+scoreThreshold = input.int(2, "Scoring Threshold", minval=1, maxval=3)
+mode = input.string("Rule-based", "Signal Mode", options=["Baseline MACD", "Rule-based", "Scoring"])
+
+[macdLine, signalLine, histogram] = ta.macd(close, macdFast, macdSlow, macdSignal)
+rsl = close / ta.sma(close, rslWindow)
+
+baselineBull = histogram > 0 and macdLine > signalLine
+baselineBear = histogram < 0 and macdLine < signalLine
+
+ruleBull = baselineBull and rsl > 1
+ruleBear = baselineBear and rsl < 1
+
+score = 0
+score += histogram > 0 ? 1 : histogram < 0 ? -1 : 0
+score += rsl > 1 ? 1 : rsl < 1 ? -1 : 0
+scoreBull = score >= scoreThreshold
+scoreBear = score <= -scoreThreshold
+
+longSignal = mode == "Baseline MACD" ? baselineBull : mode == "Rule-based" ? ruleBull : scoreBull
+flatSignal = mode == "Baseline MACD" ? baselineBear : mode == "Rule-based" ? ruleBear : scoreBear
+
+if longSignal and strategy.position_size <= 0
+    strategy.entry("Long", strategy.long)
+
+if flatSignal and strategy.position_size > 0
+    strategy.close("Long")
+
+plot(ta.sma(close, rslWindow), "RSL SMA", color=color.rgb(8, 145, 178))
+plotshape(longSignal, title="Long Signal", style=shape.triangleup, location=location.belowbar, color=color.rgb(22, 163, 74), size=size.tiny)
+plotshape(flatSignal, title="Flat Signal", style=shape.triangledown, location=location.abovebar, color=color.rgb(220, 38, 38), size=size.tiny)
+
+plot(rsl, "RSL", display=display.data_window)
+plot(histogram, "MACD Histogram", display=display.data_window)
